@@ -1,34 +1,49 @@
-#include <sstream>
-#include <stdexcept>
+#include <cstddef>
 
-#include <usearch/usearch.hpp>
+#include <usearch/index.hpp>
+#include <usearch/index_dense.hpp>
 
 #undef NDEBUG
 #include <cassert>
 
+using namespace unum::usearch;
+
 int main ()
 {
-  using namespace std;
-  using namespace usearch;
+  metric_punned_t metric (3, metric_kind_t::l2sq_k, scalar_kind_t::f32_k);
 
   // Basics.
   //
   {
-    ostringstream o;
-    say_hello (o, "World");
-    assert (o.str () == "Hello, World!\n");
+    index_dense_t index = index_dense_t::make (metric);
+
+    float vec[3] = {0.1f, 0.3f, 0.2f};
+
+    assert (index.try_reserve (10));
+    assert (index.add (42, &vec[0]));
+
+    auto results = index.search (&vec[0], 5);
+    assert (results.size () == 1);
+    assert (results[0].member.key == 42);
+    assert (results[0].distance == 0);
+
+    assert (index.size () == 1);
   }
 
-  // Empty name.
+  // Parallel indexing on the default (std::thread-based) executor.
   //
-  try
   {
-    ostringstream o;
-    say_hello (o, "");
-    assert (false);
-  }
-  catch (const invalid_argument& e)
-  {
-    assert (e.what () == string ("empty name"));
+    index_dense_t index = index_dense_t::make (metric);
+    executor_default_t executor (2);
+
+    assert (index.try_reserve (index_limits_t (16, executor.size ())));
+
+    executor.fixed (16, [&index] (std::size_t thread, std::size_t task)
+    {
+      float vec[3] = {static_cast<float> (task), 0.5f, 0.25f};
+      assert (index.add (task, &vec[0], thread));
+    });
+
+    assert (index.size () == 16);
   }
 }
