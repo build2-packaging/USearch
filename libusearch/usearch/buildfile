@@ -15,6 +15,14 @@ lib{usearch}:
   cxx.export.libs = $intf_libs
 }
 
+# Public headers use std::thread (executor_stl_t in index_plugins.hpp).
+#
+if ($cxx.target.system != 'win32-msvc')
+{
+  cxx.libs += -pthread
+  lib{usearch}: cxx.export.libs += -pthread
+}
+
 # Install into the usearch/ subdirectory of, say, /usr/include/
 # recreating subdirectories.
 #
