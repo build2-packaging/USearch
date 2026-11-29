@@ -1,0 +1,8 @@
+: 1
+name: libusearch
+version: 2.26.6
+type: lib,binless
+language: c++
+project: usearch
+summary: Approximate nearest neighbors search and clustering C++ library
+license: Apache-2.0; Apache License 2.0.
